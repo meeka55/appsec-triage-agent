@@ -4,3 +4,4 @@ __pycache__/
 .venv/
 bandit.json
 audit.json
+.github/
