@@ -1,0 +1,285 @@
+{
+ "note": "Hand-written summaries of CWE and OWASP Top 10 (2021) entries. IDs and titles should be spot-checked against cwe.mitre.org and owasp.org.",
+ "docs": [
+  {
+   "id": "CWE-20",
+   "kind": "cwe",
+   "title": "Improper Input Validation",
+   "summary": "The product receives input but does not validate, or incorrectly validates, that the input has the properties needed to process it safely.",
+   "keywords": "validation input sanitize untrusted",
+   "owasp": "A03:2021"
+  },
+  {
+   "id": "CWE-22",
+   "kind": "cwe",
+   "title": "Improper Limitation of a Pathname to a Restricted Directory ('Path Traversal')",
+   "summary": "User-controlled path elements such as '../' let an attacker read or write files outside the intended directory.",
+   "keywords": "path traversal directory file open tarfile extract zip",
+   "owasp": "A01:2021"
+  },
+  {
+   "id": "CWE-78",
+   "kind": "cwe",
+   "title": "Improper Neutralization of Special Elements used in an OS Command ('OS Command Injection')",
+   "summary": "Untrusted input is used to build an operating system command, letting an attacker run arbitrary commands. Risk is highest with shell=True or os.system and string concatenation.",
+   "keywords": "subprocess shell os.system popen command injection shell=True",
+   "owasp": "A03:2021"
+  },
+  {
+   "id": "CWE-79",
+   "kind": "cwe",
+   "title": "Improper Neutralization of Input During Web Page Generation ('Cross-site Scripting')",
+   "summary": "Untrusted data is placed in a web page without proper escaping, allowing script injection in the victim's browser.",
+   "keywords": "xss html template jinja autoescape markup render",
+   "owasp": "A03:2021"
+  },
+  {
+   "id": "CWE-89",
+   "kind": "cwe",
+   "title": "Improper Neutralization of Special Elements used in an SQL Command ('SQL Injection')",
+   "summary": "SQL statements are built from untrusted input using string formatting or concatenation instead of parameterised queries.",
+   "keywords": "sql query execute format concatenation cursor injection parameterized",
+   "owasp": "A03:2021"
+  },
+  {
+   "id": "CWE-94",
+   "kind": "cwe",
+   "title": "Improper Control of Generation of Code ('Code Injection')",
+   "summary": "Code is constructed from externally influenced input and then executed, so an attacker can alter the code that runs.",
+   "keywords": "exec compile code injection dynamic",
+   "owasp": "A03:2021"
+  },
+  {
+   "id": "CWE-95",
+   "kind": "cwe",
+   "title": "Improper Neutralization of Directives in Dynamically Evaluated Code ('Eval Injection')",
+   "summary": "Input reaches eval() or a similar dynamic evaluation function without neutralisation. eval of a constant string literal is not attacker-controlled.",
+   "keywords": "eval literal_eval dynamic evaluation",
+   "owasp": "A03:2021"
+  },
+  {
+   "id": "CWE-259",
+   "kind": "cwe",
+   "title": "Use of Hard-coded Password",
+   "summary": "A password is embedded in source code, so anyone with the code can authenticate and the password is hard to rotate.",
+   "keywords": "hardcoded password secret credential default",
+   "owasp": "A07:2021"
+  },
+  {
+   "id": "CWE-295",
+   "kind": "cwe",
+   "title": "Improper Certificate Validation",
+   "summary": "The product does not validate, or incorrectly validates, a TLS certificate, enabling man-in-the-middle attacks. In Python this is typically verify=False or an unverified SSL context.",
+   "keywords": "tls ssl certificate verify requests https mitm",
+   "owasp": "A07:2021"
+  },
+  {
+   "id": "CWE-319",
+   "kind": "cwe",
+   "title": "Cleartext Transmission of Sensitive Information",
+   "summary": "Sensitive data is sent over an unencrypted channel such as plain HTTP, FTP or telnet.",
+   "keywords": "cleartext http ftp telnet plaintext transmission",
+   "owasp": "A02:2021"
+  },
+  {
+   "id": "CWE-327",
+   "kind": "cwe",
+   "title": "Use of a Broken or Risky Cryptographic Algorithm",
+   "summary": "A cryptographic algorithm that is broken or too weak for the purpose (for example DES, RC4, or MD5 used for security) is used.",
+   "keywords": "crypto cipher des rc4 md5 sha1 encryption weak",
+   "owasp": "A02:2021"
+  },
+  {
+   "id": "CWE-328",
+   "kind": "cwe",
+   "title": "Use of Weak Hash",
+   "summary": "A hash function with known collision or preimage weaknesses (MD5, SHA-1) is used where strength matters, such as password storage or integrity checks. Non-security uses such as cache keys are lower risk.",
+   "keywords": "md5 sha1 hashlib hash digest password weak collision",
+   "owasp": "A02:2021"
+  },
+  {
+   "id": "CWE-330",
+   "kind": "cwe",
+   "title": "Use of Insufficiently Random Values",
+   "summary": "Values that must be unpredictable, such as tokens or keys, are generated with a predictable source.",
+   "keywords": "random token session key predictable entropy",
+   "owasp": "A02:2021"
+  },
+  {
+   "id": "CWE-338",
+   "kind": "cwe",
+   "title": "Use of Cryptographically Weak Pseudo-Random Number Generator (PRNG)",
+   "summary": "A PRNG that is not cryptographically strong, such as Python's random module, is used in a security context. Use the secrets module for tokens and keys. Use for simulation, jitter or shuffling is not a security issue.",
+   "keywords": "random prng secrets token password otp",
+   "owasp": "A02:2021"
+  },
+  {
+   "id": "CWE-377",
+   "kind": "cwe",
+   "title": "Insecure Temporary File",
+   "summary": "Temporary files are created in an insecure way, for example with predictable names in shared directories, enabling race conditions or file takeover.",
+   "keywords": "tmp temp mktemp tempfile /tmp race",
+   "owasp": "A01:2021"
+  },
+  {
+   "id": "CWE-400",
+   "kind": "cwe",
+   "title": "Uncontrolled Resource Consumption",
+   "summary": "The product does not limit the resources an operation can consume, for example network calls with no timeout that can hang indefinitely.",
+   "keywords": "timeout requests resource exhaustion denial of service hang",
+   "owasp": "A05:2021"
+  },
+  {
+   "id": "CWE-489",
+   "kind": "cwe",
+   "title": "Active Debug Code",
+   "summary": "Debugging functionality is left enabled in a deployed application, for example Flask debug=True, which can expose an interactive console.",
+   "keywords": "debug flask werkzeug console enabled",
+   "owasp": "A05:2021"
+  },
+  {
+   "id": "CWE-502",
+   "kind": "cwe",
+   "title": "Deserialization of Untrusted Data",
+   "summary": "Untrusted data is deserialised with a format that can instantiate arbitrary objects, such as pickle or unsafe yaml.load, which can lead to code execution.",
+   "keywords": "pickle yaml marshal deserialization load unpickle",
+   "owasp": "A08:2021"
+  },
+  {
+   "id": "CWE-611",
+   "kind": "cwe",
+   "title": "Improper Restriction of XML External Entity Reference",
+   "summary": "An XML parser processes external entity references from untrusted XML, enabling file disclosure, SSRF or denial of service.",
+   "keywords": "xml xxe parser entity etree lxml minidom",
+   "owasp": "A05:2021"
+  },
+  {
+   "id": "CWE-703",
+   "kind": "cwe",
+   "title": "Improper Check or Handling of Exceptional Conditions",
+   "summary": "The product does not properly anticipate or handle exceptional conditions, for example a bare try/except/pass that silently swallows errors.",
+   "keywords": "exception try except pass swallow error handling",
+   "owasp": "A04:2021"
+  },
+  {
+   "id": "CWE-732",
+   "kind": "cwe",
+   "title": "Incorrect Permission Assignment for Critical Resource",
+   "summary": "A resource is given permissions that allow unintended actors to read or modify it, for example chmod 0o777.",
+   "keywords": "chmod permission file mode world writable",
+   "owasp": "A01:2021"
+  },
+  {
+   "id": "CWE-798",
+   "kind": "cwe",
+   "title": "Use of Hard-coded Credentials",
+   "summary": "Credentials such as passwords, API keys or tokens are embedded in code, so they cannot be rotated and are exposed to anyone with the source.",
+   "keywords": "hardcoded credentials api key token secret",
+   "owasp": "A07:2021"
+  },
+  {
+   "id": "CWE-918",
+   "kind": "cwe",
+   "title": "Server-Side Request Forgery (SSRF)",
+   "summary": "The server fetches a URL supplied by an attacker, allowing access to internal services or cloud metadata endpoints.",
+   "keywords": "ssrf url request fetch metadata internal urlopen",
+   "owasp": "A10:2021"
+  },
+  {
+   "id": "CWE-1104",
+   "kind": "cwe",
+   "title": "Use of Unmaintained Third Party Components",
+   "summary": "The product relies on third-party components that are no longer maintained and so will not receive security fixes.",
+   "keywords": "unmaintained dependency component outdated",
+   "owasp": "A06:2021"
+  },
+  {
+   "id": "CWE-1395",
+   "kind": "cwe",
+   "title": "Dependency on Vulnerable Third-Party Component",
+   "summary": "The product depends on a third-party component that has a known vulnerability. Upgrading to a fixed version is the usual remedy.",
+   "keywords": "dependency vulnerable package cve advisory upgrade pip-audit",
+   "owasp": "A06:2021"
+  },
+  {
+   "id": "A01:2021",
+   "kind": "owasp",
+   "title": "Broken Access Control",
+   "summary": "Failures in enforcing what users are allowed to do, including path traversal and incorrect permissions.",
+   "keywords": "",
+   "owasp": null
+  },
+  {
+   "id": "A02:2021",
+   "kind": "owasp",
+   "title": "Cryptographic Failures",
+   "summary": "Failures related to cryptography or its absence: weak algorithms, weak randomness, cleartext transmission.",
+   "keywords": "",
+   "owasp": null
+  },
+  {
+   "id": "A03:2021",
+   "kind": "owasp",
+   "title": "Injection",
+   "summary": "Untrusted data sent to an interpreter as part of a command or query, including SQL, OS command, code and cross-site scripting.",
+   "keywords": "",
+   "owasp": null
+  },
+  {
+   "id": "A04:2021",
+   "kind": "owasp",
+   "title": "Insecure Design",
+   "summary": "Missing or ineffective control design, as distinct from implementation bugs.",
+   "keywords": "",
+   "owasp": null
+  },
+  {
+   "id": "A05:2021",
+   "kind": "owasp",
+   "title": "Security Misconfiguration",
+   "summary": "Insecure default or incomplete configuration, enabled debug features, permissive XML parsers.",
+   "keywords": "",
+   "owasp": null
+  },
+  {
+   "id": "A06:2021",
+   "kind": "owasp",
+   "title": "Vulnerable and Outdated Components",
+   "summary": "Using components with known vulnerabilities or that are unsupported.",
+   "keywords": "",
+   "owasp": null
+  },
+  {
+   "id": "A07:2021",
+   "kind": "owasp",
+   "title": "Identification and Authentication Failures",
+   "summary": "Weak authentication, hard-coded credentials, improper certificate validation.",
+   "keywords": "",
+   "owasp": null
+  },
+  {
+   "id": "A08:2021",
+   "kind": "owasp",
+   "title": "Software and Data Integrity Failures",
+   "summary": "Code and data used without integrity checks, including insecure deserialization.",
+   "keywords": "",
+   "owasp": null
+  },
+  {
+   "id": "A09:2021",
+   "kind": "owasp",
+   "title": "Security Logging and Monitoring Failures",
+   "summary": "Insufficient logging and monitoring that hinders detection and response.",
+   "keywords": "",
+   "owasp": null
+  },
+  {
+   "id": "A10:2021",
+   "kind": "owasp",
+   "title": "Server-Side Request Forgery",
+   "summary": "The application fetches a remote resource using a user-supplied URL without validation.",
+   "keywords": "",
+   "owasp": null
+  }
+ ]
+}

@@ -1,0 +1,6 @@
+__pycache__/
+.cache/
+*.pyc
+.venv/
+bandit.json
+audit.json

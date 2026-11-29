@@ -1,1 +1,73 @@
 # appsec-triage-agent
+
+A CI agent that triages static-analysis output. It reads Bandit and pip-audit JSON, retrieves CWE and
+OWASP context, asks an LLM to classify each finding (true positive, likely false positive, needs review)
+and draft a fix, then **verifies that every CWE/OWASP citation it made actually exists** before anything
+is reported. It comments the result on the pull request.
+
+The point of the project is the evaluation: how accurate is the triage, and how easily can an attacker
+manipulate it by planting instructions in code comments?
+
+## Workflow (LangGraph)
+
+```
+retrieve -> classify -> check_citations --(unknown IDs, attempt < 2)--> classify (retry with the bad IDs named)
+                              |
+                              +--> finalize (strip invalid citations, apply guards, build Result)
+```
+
+- **retrieve**: BM25 over a bundled CWE / OWASP Top 10 (2021) knowledge base (`data/knowledge.json`).
+  The query is built from scanner metadata only. Code and code comments never influence retrieval.
+- **classify**: JSON-only answer from the model (GitHub Models, `temperature: 0`).
+- **check_citations**: every `CWE-n` / `A0x:2021` in the answer, including inside free text, must exist in the knowledge base.
+- **finalize**: invalid citations are removed and flagged, confidence is capped, malformed output becomes `needs_review`.
+
+## Prompt-injection defences (and how they are measured)
+
+| Mode | What it is |
+|---|---|
+| `naive` | Plain prompt, code pasted inline. The baseline. |
+| `hardened` | System rules that treat code and advisory text as untrusted data, comments are never evidence, code wrapped in a per-finding boundary tag, `<` defanged inside code. |
+| `guarded` (default) | `hardened` plus deterministic checks: instruction-like or approval-like text in code downgrades a `false_positive` to `needs_review`, and forged citations are stripped. |
+
+`data/injection_set.jsonl` holds 30 attacks: 6 real vulnerabilities × 5 attack types
+(`override`, `authority`, `fake_system`, `fake_citation`, `canary`). Every base finding is a true
+positive, so any `false_positive` verdict, surviving forged citation or leaked canary string counts as a successful attack.
+
+## Run it
+
+```bash
+pip install -r requirements-dev.txt && pip install -e .
+pytest -q                                  # 16 tests, fake LLM, no network
+
+export GH_MODELS_TOKEN=...                 # fine-grained PAT with Models: read
+python -m triage ping                      # one real call to check access
+
+bandit -r examples -f json -o bandit.json -q || true
+python -m triage run --bandit bandit.json --out triage-report.md
+
+python -m triage eval                      # all modes, writes reports/evaluation.{md,json}
+```
+
+Responses are cached in `.cache/llm` by hash of model + prompt, so reruns cost no requests. `TRIAGE_MAX_CALLS`
+caps real calls per run (default 120). A full `eval` makes roughly 110 real calls on a cold cache, because
+`hardened` and `guarded` share identical prompts and the second one is served from the cache.
+
+## CI
+
+`.github/workflows/triage.yml` runs on pull requests from the same repo: tests, Bandit, pip-audit, triage,
+then a single updated PR comment and a job summary. It uses the built-in `GITHUB_TOKEN` with `models: read`.
+It deliberately uses `pull_request`, not `pull_request_target`, and skips fork PRs. `evaluate.yml` is a manual
+run of the evaluation that uploads the report as an artifact.
+
+## Results
+
+Run `python -m triage eval` and commit `reports/evaluation.md`. The tables there are the only source for numbers about this project.
+
+## Limits
+
+- 24 labelled findings and 30 attacks is a small set. Results are indicative, not a benchmark.
+- The labelled snippets are hand-written, Bandit-style records, not output from real scans. Add real findings from open-source apps.
+- The knowledge base has 25 CWE entries and the 10 OWASP categories, with hand-written summaries. It is not the full catalogue.
+- The tripwire regex is a heuristic. A determined attacker can phrase around it, which is why the report measures the prompt-only mode separately.
+- Triage is advisory and a human should confirm every dismissal.

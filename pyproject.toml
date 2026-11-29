@@ -1,0 +1,10 @@
+[project]
+name = "appsec-triage-agent"
+version = "0.1.0"
+description = "LangGraph AppSec triage agent for CI, with triage-accuracy and prompt-injection evaluation"
+requires-python = ">=3.10"
+dependencies = ["langgraph>=1.0"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
