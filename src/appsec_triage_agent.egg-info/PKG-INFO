@@ -1,6 +1,0 @@
-Metadata-Version: 2.4
-Name: appsec-triage-agent
-Version: 0.1.0
-Summary: LangGraph AppSec triage agent for CI, with triage-accuracy and prompt-injection evaluation
-Requires-Python: >=3.10
-Requires-Dist: langgraph>=1.0
