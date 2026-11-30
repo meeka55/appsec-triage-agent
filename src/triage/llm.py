@@ -65,7 +65,8 @@ class _HTTPClient:
             self._last = time.monotonic()
             req = urllib.request.Request(url, data=body, headers=headers, method="POST")
             try:
-                with urllib.request.urlopen(req, timeout=90) as resp:  # nosec B310 - operator config, checked by _check_url
+                # URL comes from operator config and is validated by _check_url above
+                with urllib.request.urlopen(req, timeout=90) as resp:  # nosec B310
                     raw = resp.read()
                     status, ctype = resp.status, resp.headers.get("Content-Type")
                 try:
