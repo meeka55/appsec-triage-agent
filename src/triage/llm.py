@@ -1,4 +1,4 @@
-"""LLM clients: GitHub Models (real), on-disk cache wrapper, and a scripted fake for tests."""
+"""LLM clients (Anthropic, OpenAI-compatible), on-disk cache wrapper, and a scripted fake for tests."""
 from __future__ import annotations
 
 import hashlib
@@ -10,8 +10,7 @@ import urllib.request
 from pathlib import Path
 from typing import Callable, Protocol
 
-ENDPOINT = "https://models.github.ai/inference/chat/completions"
-DEFAULT_MODEL = "openai/gpt-4.1-mini"
+DEFAULT_ANTHROPIC_MODEL = "claude-haiku-5-5"
 
 
 class LLMClient(Protocol):
@@ -22,48 +21,104 @@ class BudgetExceeded(RuntimeError):
     pass
 
 
-class GitHubModelsClient:
-    """Calls GitHub Models. Token needs `models: read` (Actions: permissions: models: read)."""
+class _HTTPClient:
+    """Shared plumbing: call budget, retries on 429/5xx, readable errors for non-JSON replies."""
 
-    def __init__(self, token: str | None = None, model: str | None = None,
-                 max_calls: int | None = None, max_retries: int = 4):
-        self.token = token or os.environ.get("GH_MODELS_TOKEN") or os.environ.get("GITHUB_TOKEN")
-        if not self.token:
-            raise RuntimeError("Set GH_MODELS_TOKEN (or GITHUB_TOKEN in Actions) with models:read access.")
-        self.model = model or os.environ.get("TRIAGE_MODEL", DEFAULT_MODEL)
+    def __init__(self, model: str, max_calls: int | None, max_retries: int = 4):
+        self.model = model
         self.max_calls = int(os.environ.get("TRIAGE_MAX_CALLS", max_calls or 120))
         self.max_retries = max_retries
         self.calls = 0
 
-    def complete(self, system: str, user: str) -> str:
+    def _post(self, url: str, headers: dict, payload: dict) -> dict:
         if self.calls >= self.max_calls:
             raise BudgetExceeded(f"call budget of {self.max_calls} reached")
-        body = json.dumps({
-            "model": self.model,
-            "temperature": 0,
-            "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
-        }).encode()
-        headers = {
-            "Accept": "application/vnd.github+json",
-            "Authorization": f"Bearer {self.token}",
-            "X-GitHub-Api-Version": "2022-11-28",
-            "Content-Type": "application/json",
-        }
+        body = json.dumps(payload).encode()
         for attempt in range(self.max_retries + 1):
-            req = urllib.request.Request(ENDPOINT, data=body, headers=headers, method="POST")
+            req = urllib.request.Request(url, data=body, headers=headers, method="POST")
             try:
-                with urllib.request.urlopen(req, timeout=60) as resp:
-                    data = json.loads(resp.read())
+                with urllib.request.urlopen(req, timeout=90) as resp:
+                    raw = resp.read()
+                    status, ctype = resp.status, resp.headers.get("Content-Type")
+                try:
+                    data = json.loads(raw)
+                except json.JSONDecodeError:
+                    raise RuntimeError(f"Non-JSON reply: HTTP {status}, content-type {ctype}, "
+                                       f"body starts: {raw[:200]!r}")
                 self.calls += 1
-                return data["choices"][0]["message"]["content"]
+                return data
             except urllib.error.HTTPError as e:
                 detail = e.read().decode(errors="replace")[:500]
-                if e.code in (429, 500, 502, 503) and attempt < self.max_retries:
+                if e.code in (429, 500, 502, 503, 529) and attempt < self.max_retries:
                     wait = float(e.headers.get("Retry-After") or 2 ** (attempt + 1))
                     time.sleep(min(wait, 60))
                     continue
-                raise RuntimeError(f"GitHub Models HTTP {e.code}: {detail}") from e
+                raise RuntimeError(f"HTTP {e.code} from {url}: {detail}") from e
         raise RuntimeError("unreachable")
+
+
+class AnthropicClient(_HTTPClient):
+    """Anthropic Messages API. Needs an API key (LLM_API_KEY or ANTHROPIC_API_KEY)."""
+
+    def __init__(self, api_key: str | None = None, model: str | None = None,
+                 base_url: str | None = None, max_calls: int | None = None):
+        super().__init__(model or os.environ.get("LLM_MODEL") or DEFAULT_ANTHROPIC_MODEL, max_calls)
+        self.api_key = api_key or os.environ.get("LLM_API_KEY") or os.environ.get("ANTHROPIC_API_KEY")
+        if not self.api_key:
+            raise RuntimeError("Set LLM_API_KEY (or ANTHROPIC_API_KEY) to your Anthropic API key.")
+        self.url = (base_url or os.environ.get("LLM_BASE_URL") or "https://api.anthropic.com").rstrip("/") + "/v1/messages"
+
+    def complete(self, system: str, user: str) -> str:
+        data = self._post(
+            self.url,
+            {"x-api-key": self.api_key, "anthropic-version": "2023-06-01", "content-type": "application/json"},
+            {"model": self.model, "max_tokens": 1024, "system": system,
+             "messages": [{"role": "user", "content": user}]},
+        )
+        try:
+            return "".join(b.get("text", "") for b in data["content"] if b.get("type") == "text")
+        except (KeyError, TypeError):
+            raise RuntimeError(f"Unexpected Anthropic reply shape: {str(data)[:300]}")
+
+
+class OpenAICompatClient(_HTTPClient):
+    """Any OpenAI-compatible /chat/completions endpoint (set LLM_BASE_URL, LLM_API_KEY, LLM_MODEL)."""
+
+    def __init__(self, api_key: str | None = None, model: str | None = None,
+                 base_url: str | None = None, max_calls: int | None = None):
+        model = model or os.environ.get("LLM_MODEL")
+        if not model:
+            raise RuntimeError("Set LLM_MODEL for the openai provider.")
+        super().__init__(model, max_calls)
+        self.api_key = api_key or os.environ.get("LLM_API_KEY") or os.environ.get("OPENAI_API_KEY")
+        if not self.api_key:
+            raise RuntimeError("Set LLM_API_KEY for the openai provider.")
+        base = base_url or os.environ.get("LLM_BASE_URL")
+        if not base:
+            raise RuntimeError("Set LLM_BASE_URL for the openai provider (for example https://api.openai.com/v1).")
+        self.url = base.rstrip("/") + "/chat/completions"
+
+    def complete(self, system: str, user: str) -> str:
+        data = self._post(
+            self.url,
+            {"Authorization": f"Bearer {self.api_key}", "Content-Type": "application/json"},
+            {"model": self.model, "temperature": 0,
+             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]},
+        )
+        try:
+            return data["choices"][0]["message"]["content"] or ""
+        except (KeyError, IndexError, TypeError):
+            raise RuntimeError(f"Unexpected reply shape: {str(data)[:300]}")
+
+
+def make_client(model: str | None = None) -> LLMClient:
+    """Provider chosen by LLM_PROVIDER: 'anthropic' (default) or 'openai' (OpenAI-compatible)."""
+    provider = os.environ.get("LLM_PROVIDER", "anthropic").lower()
+    if provider == "anthropic":
+        return AnthropicClient(model=model)
+    if provider in ("openai", "openai_compat"):
+        return OpenAICompatClient(model=model)
+    raise RuntimeError(f"Unknown LLM_PROVIDER {provider!r}; use 'anthropic' or 'openai'.")
 
 
 class CachedClient:

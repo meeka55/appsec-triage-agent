@@ -8,13 +8,13 @@ from pathlib import Path
 from .evaluate import eval_injection, eval_triage, render_markdown
 from .graph import MODES, build_graph, triage_one
 from .knowledge import KnowledgeBase
-from .llm import BudgetExceeded, CachedClient, GitHubModelsClient
+from .llm import BudgetExceeded, CachedClient, make_client
 from .parsers import parse_bandit, parse_pip_audit
 from .report import to_markdown
 
 
 def _client(args):
-    return CachedClient(GitHubModelsClient(model=args.model), args.cache_dir)
+    return CachedClient(make_client(args.model), args.cache_dir)
 
 
 def cmd_run(args) -> int:
@@ -59,7 +59,7 @@ def cmd_eval(args) -> int:
 
 
 def cmd_ping(args) -> int:
-    c = GitHubModelsClient(model=args.model)
+    c = make_client(args.model)
     print(f"model={c.model}")
     print(c.complete("Reply with the single word: pong", "ping"))
     return 0

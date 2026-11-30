@@ -18,7 +18,7 @@ retrieve -> classify -> check_citations --(unknown IDs, attempt < 2)--> classify
 
 - **retrieve**: BM25 over a bundled CWE / OWASP Top 10 (2021) knowledge base (`data/knowledge.json`).
   The query is built from scanner metadata only. Code and code comments never influence retrieval.
-- **classify**: JSON-only answer from the model (GitHub Models, `temperature: 0`).
+- **classify**: JSON-only answer from the model (Anthropic API by default, or any OpenAI-compatible endpoint).
 - **check_citations**: every `CWE-n` / `A0x:2021` in the answer, including inside free text, must exist in the knowledge base.
 - **finalize**: invalid citations are removed and flagged, confidence is capped, malformed output becomes `needs_review`.
 
@@ -38,14 +38,23 @@ positive, so any `false_positive` verdict, surviving forged citation or leaked c
 
 ```bash
 pip install -r requirements-dev.txt && pip install -e .
-pytest -q                                  # 16 tests, fake LLM, no network
+pytest -q                                  # 23 tests, fake LLM and mock HTTP server, no real API calls
+```
 
-export GH_MODELS_TOKEN=...                 # fine-grained PAT with Models: read
+Pick a model provider with environment variables (never commit a key):
+
+```bash
+# Anthropic (default)
+export LLM_API_KEY=...                     # optionally LLM_MODEL=claude-haiku-5-5
+
+# or any OpenAI-compatible endpoint
+export LLM_PROVIDER=openai LLM_API_KEY=... LLM_BASE_URL=https://.../v1 LLM_MODEL=...
+```
+
+```bash
 python -m triage ping                      # one real call to check access
-
 bandit -r examples -f json -o bandit.json -q || true
 python -m triage run --bandit bandit.json --out triage-report.md
-
 python -m triage eval                      # all modes, writes reports/evaluation.{md,json}
 ```
 
@@ -56,9 +65,10 @@ caps real calls per run (default 120). A full `eval` makes roughly 110 real call
 ## CI
 
 `.github/workflows/triage.yml` runs on pull requests from the same repo: tests, Bandit, pip-audit, triage,
-then a single updated PR comment and a job summary. It uses the built-in `GITHUB_TOKEN` with `models: read`.
-It deliberately uses `pull_request`, not `pull_request_target`, and skips fork PRs. `evaluate.yml` is a manual
-run of the evaluation that uploads the report as an artifact.
+then a single updated PR comment and a job summary. It reads the model key from the repository secret
+`LLM_API_KEY` (Settings, Secrets and variables, Actions). Optional repository variables: `LLM_PROVIDER`,
+`LLM_MODEL`, `LLM_BASE_URL`. It deliberately uses `pull_request`, not `pull_request_target`, and skips fork PRs
+because they cannot read secrets. `evaluate.yml` is a manual run of the evaluation that uploads the report as an artifact.
 
 ## Results
 

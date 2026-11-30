@@ -6,7 +6,6 @@ on:
 
 permissions:
   contents: read
-  models: read           # lets the built-in GITHUB_TOKEN call GitHub Models
   pull-requests: write   # post the triage comment
 
 concurrency:
@@ -15,7 +14,7 @@ concurrency:
 
 jobs:
   triage:
-    # Fork PRs get a read-only token, so skip them rather than fail.
+    # Fork PRs cannot read repository secrets, so skip them rather than fail.
     if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -47,7 +46,10 @@ jobs:
 
       - name: Triage findings
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          LLM_PROVIDER: ${{ vars.LLM_PROVIDER || 'anthropic' }}
+          LLM_MODEL: ${{ vars.LLM_MODEL }}
+          LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
           TRIAGE_MAX_CALLS: "40"
         run: |
           python -m triage run --bandit bandit.json --pip-audit audit.json \
