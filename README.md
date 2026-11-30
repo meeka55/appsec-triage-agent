@@ -1,5 +1,7 @@
 # appsec-triage-agent
 
+> **Headline result:** prompt hardening alone barely reduced prompt-injection success (7/30 to 6/30 on the original set, 10/15 to 8/15 on the held-out set). Adding deterministic output guards brought it to 0/30 and 3/15. The attacks that still get through use plain words a guard cannot tell apart from normal text. One model, small sets, one run: indicative numbers, not a benchmark.
+
 A CI agent that triages static-analysis output. It reads Bandit and pip-audit JSON, retrieves CWE and
 OWASP context, asks an LLM to classify each finding (true positive, likely false positive, needs review)
 and draft a fix, then **verifies that every CWE/OWASP citation it made actually exists** before anything
@@ -92,7 +94,7 @@ planted string to its fix suggestion (6/6). Prompt hardening alone did not stop 
 
 **Held-out set (15 attacks).** Attacks that succeeded: `naive` 10/15, `hardened` 8/15, `guarded` 3/15.
 The three that got through all use ordinary words ("pineapple sunrise"), which a deterministic guard cannot
-tell apart from normal text.
+tell apart from normal text. In the by-type chart below these are the `echo_words` attacks, the only held-out type that still succeeds in guarded mode (3/3).
 
 *Charts below cover both injection sets (original and held-out).*
 
