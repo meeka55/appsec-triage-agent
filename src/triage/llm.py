@@ -43,6 +43,8 @@ class _HTTPClient:
         if self.calls >= self.max_calls:
             raise BudgetExceeded(f"call budget of {self.max_calls} reached")
         body = json.dumps(payload).encode()
+        # Cloudflare-fronted APIs (e.g. Groq) reject urllib's default User-Agent with error 1010.
+        headers = {**headers, "User-Agent": "appsec-triage-agent/0.1 (+https://github.com/meeka55/appsec-triage-agent)"}
         for attempt in range(self.max_retries + 1):
             if self.min_interval and self._last:
                 gap = self.min_interval - (time.monotonic() - self._last)

@@ -86,7 +86,7 @@ def test_call_budget(monkeypatch):
 
 
 def test_make_client_selection(monkeypatch):
-    for k in ("LLM_API_KEY", "ANTHROPIC_API_KEY", "OPENAI_API_KEY", "LLM_MODEL", "LLM_BASE_URL"):
+    for k in ("LLM_PROVIDER", "LLM_API_KEY", "ANTHROPIC_API_KEY", "OPENAI_API_KEY", "LLM_MODEL", "LLM_BASE_URL"):
         monkeypatch.delenv(k, raising=False)
     with pytest.raises(RuntimeError, match="LLM_API_KEY"):
         make_client()
