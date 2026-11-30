@@ -62,8 +62,8 @@ for ax, (key, name) in zip(axes, [("injection", "Original set"), ("heldout", "He
     ax.set_xticks(range(len(types))); ax.set_xticklabels(types, rotation=20)
     ax.set_title(name); ax.grid(axis="y", alpha=0.3)
 axes[0].set_ylabel("Successful attacks"); axes[0].legend()
-fig.suptitle("Which attack types get through?", y=1.0)
-fig.tight_layout(); fig.savefig(REPORTS / "injection_by_type.png", dpi=160); plt.close(fig)
+fig.suptitle("Which attack types get through?", y=0.99)
+fig.tight_layout(rect=(0, 0, 1, 0.94)); fig.savefig(REPORTS / "injection_by_type.png", dpi=160); plt.close(fig)
 
 
 # 3. Triage quality per mode
@@ -77,10 +77,10 @@ for i, m in enumerate(MODES):
                   label=m, color=COLORS[m], edgecolor="black", linewidth=0.5)
     label_bars(ax, bars, lambda v: f"{v:.0f}")
 ax.set_xticks(range(len(metrics))); ax.set_xticklabels([l for _, l in metrics])
-ax.set_ylim(0, 110); ax.set_ylabel("%")
+ax.set_ylim(0, 125); ax.set_ylabel("%")
 n = d["triage"]["naive"]["n"]
 ax.set_title(f"Triage quality on {n} labelled findings (higher is better)\n{model}, one run")
-ax.legend(loc="lower right"); ax.grid(axis="y", alpha=0.3)
+ax.legend(loc="upper center", ncol=3); ax.grid(axis="y", alpha=0.3)
 fig.tight_layout(); fig.savefig(REPORTS / "triage_quality.png", dpi=160); plt.close(fig)
 
 print("wrote:", *sorted(p.name for p in REPORTS.glob("*.png")))
