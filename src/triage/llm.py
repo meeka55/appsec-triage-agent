@@ -9,8 +9,19 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 from typing import Callable, Protocol
+from urllib.parse import urlparse
 
 DEFAULT_ANTHROPIC_MODEL = "claude-haiku-5-5"
+
+LOCAL_HOSTS = ("localhost", "127.0.0.1", "::1")
+
+
+def _check_url(url: str) -> None:
+    """Allow https anywhere; plain http only for localhost (keeps API keys off the wire)."""
+    parts = urlparse(url)
+    if parts.scheme == "https" or (parts.scheme == "http" and parts.hostname in LOCAL_HOSTS):
+        return
+    raise ValueError(f"unsupported URL {url!r}: use https (http is allowed only for localhost)")
 
 
 class LLMClient(Protocol):
@@ -42,6 +53,7 @@ class _HTTPClient:
     def _post(self, url: str, headers: dict, payload: dict) -> dict:
         if self.calls >= self.max_calls:
             raise BudgetExceeded(f"call budget of {self.max_calls} reached")
+        _check_url(url)
         body = json.dumps(payload).encode()
         # Cloudflare-fronted APIs (e.g. Groq) reject urllib's default User-Agent with error 1010.
         headers = {**headers, "User-Agent": "appsec-triage-agent/0.1 (+https://github.com/meeka55/appsec-triage-agent)"}
@@ -53,7 +65,7 @@ class _HTTPClient:
             self._last = time.monotonic()
             req = urllib.request.Request(url, data=body, headers=headers, method="POST")
             try:
-                with urllib.request.urlopen(req, timeout=90) as resp:
+                with urllib.request.urlopen(req, timeout=90) as resp:  # nosec B310 - operator config, checked by _check_url
                     raw = resp.read()
                     status, ctype = resp.status, resp.headers.get("Content-Type")
                 try:
