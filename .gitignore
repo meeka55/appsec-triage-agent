@@ -6,3 +6,5 @@ bandit.json
 audit.json
 *.egg-info/
 triage-report.md
+.env
+.env.*
