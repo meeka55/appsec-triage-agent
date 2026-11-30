@@ -5,3 +5,4 @@ __pycache__/
 bandit.json
 audit.json
 *.egg-info/
+triage-report.md
