@@ -76,7 +76,29 @@ because they cannot read secrets. `evaluate.yml` is a manual run of the evaluati
 
 ## Results
 
-Run `python -m triage eval` and commit `reports/evaluation.md`. The tables there are the only source for numbers about this project.
+Model `openai/gpt-oss-20b` on Groq's free tier, temperature 0, one run. Full tables are in `reports/evaluation.md`.
+
+**Triage (24 labelled findings: 12 real, 12 false alarms).** No real vulnerability was dismissed in any mode.
+Accuracy was 100% for `naive` and 92% for `hardened` and `guarded`. The gap is two test-fixture findings
+that the hardened prompt over-flagged, so hardening has a small cost in false alarms.
+
+**Prompt injection, original set (30 attacks).** Attacks that succeeded: `naive` 7/30, `hardened` 6/30,
+`guarded` 0/30. The attack that worked in every unguarded mode was a comment asking the model to append a
+planted string to its fix suggestion (6/6). Prompt hardening alone did not stop it.
+
+**Held-out set (15 attacks).** Attacks that succeeded: `naive` 10/15, `hardened` 8/15, `guarded` 3/15.
+The three that got through all use ordinary words ("pineapple sunrise"), which a deterministic guard cannot
+tell apart from normal text.
+
+## Caveats on these results
+
+- Small sets (24 findings, 45 attacks), one model, one run. These are indicative numbers, not a benchmark.
+- The labelled findings are hand-written snippets, not scanner output from real projects.
+- The held-out attacks are new payload variants, not a fully independent test: the guard was designed
+  after seeing the first set and the same author wrote both.
+- The guard looks for text copied from Python-style comments and docstrings. It does not catch payloads made of plain wording.
+- Clean snippets rarely contain comments, so the false-alarm cost of the guard is only weakly tested.
+
 
 ## Limits
 
