@@ -8,7 +8,7 @@ from pathlib import Path
 from .evaluate import eval_injection, eval_triage, render_markdown
 from .graph import MODES, build_graph, triage_one
 from .knowledge import KnowledgeBase
-from .llm import BudgetExceeded, CachedClient, make_client
+from .llm import BudgetExceeded, CachedClient, RateLimited, make_client
 from .parsers import parse_bandit, parse_pip_audit
 from .report import to_markdown
 
@@ -30,11 +30,11 @@ def cmd_run(args) -> int:
     for f in findings:
         try:
             results.append(triage_one(graph, f))
-        except BudgetExceeded:
+        except (BudgetExceeded, RateLimited):
             skipped += 1
     md = to_markdown(results)
     if skipped:
-        md += f"\n\n> {skipped} finding(s) were not triaged because the call budget was reached."
+        md += f"\n\n> {skipped} finding(s) were not triaged because the call budget or rate limit was reached."
     Path(args.out).write_text(md, encoding="utf-8")
     if args.json:
         Path(args.json).write_text(json.dumps([r.to_dict() for r in results], indent=1))
@@ -85,7 +85,11 @@ def main(argv=None) -> int:
     e.add_argument("--out-dir", default="reports")
     e.set_defaults(fn=cmd_eval)
     args = p.parse_args(argv)
-    return args.fn(args)
+    try:
+        return args.fn(args)
+    except RateLimited as e:
+        print(f"\nStopped: {e}\nResponses received so far are cached. Run the same command again later.", file=sys.stderr)
+        return 3
 
 
 if __name__ == "__main__":

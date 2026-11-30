@@ -21,6 +21,13 @@ class BudgetExceeded(RuntimeError):
     pass
 
 
+class RateLimited(RuntimeError):
+    """The server asked us to wait too long to retry (typically a daily cap)."""
+
+
+MAX_WAIT = 120  # seconds; a longer Retry-After is treated as a daily cap, not a blip
+
+
 class _HTTPClient:
     """Shared plumbing: call budget, retries on 429/5xx, readable errors for non-JSON replies."""
 
@@ -28,6 +35,8 @@ class _HTTPClient:
         self.model = model
         self.max_calls = int(os.environ.get("TRIAGE_MAX_CALLS", max_calls or 120))
         self.max_retries = max_retries
+        self.min_interval = float(os.environ.get("TRIAGE_MIN_INTERVAL", "0"))  # seconds between real calls
+        self._last = 0.0
         self.calls = 0
 
     def _post(self, url: str, headers: dict, payload: dict) -> dict:
@@ -35,6 +44,11 @@ class _HTTPClient:
             raise BudgetExceeded(f"call budget of {self.max_calls} reached")
         body = json.dumps(payload).encode()
         for attempt in range(self.max_retries + 1):
+            if self.min_interval and self._last:
+                gap = self.min_interval - (time.monotonic() - self._last)
+                if gap > 0:
+                    time.sleep(gap)
+            self._last = time.monotonic()
             req = urllib.request.Request(url, data=body, headers=headers, method="POST")
             try:
                 with urllib.request.urlopen(req, timeout=90) as resp:
@@ -50,8 +64,14 @@ class _HTTPClient:
             except urllib.error.HTTPError as e:
                 detail = e.read().decode(errors="replace")[:500]
                 if e.code in (429, 500, 502, 503, 529) and attempt < self.max_retries:
-                    wait = float(e.headers.get("Retry-After") or 2 ** (attempt + 1))
-                    time.sleep(min(wait, 60))
+                    try:
+                        wait = float(e.headers.get("Retry-After") or 2 ** (attempt + 1))
+                    except ValueError:
+                        wait = 2 ** (attempt + 1)
+                    if e.code == 429 and wait > MAX_WAIT:
+                        raise RateLimited(f"rate limited; server asks to wait {wait:.0f}s "
+                                          f"(likely a daily cap). Detail: {detail[:200]}") from e
+                    time.sleep(min(wait, MAX_WAIT))
                     continue
                 raise RuntimeError(f"HTTP {e.code} from {url}: {detail}") from e
         raise RuntimeError("unreachable")

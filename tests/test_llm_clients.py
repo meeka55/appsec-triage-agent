@@ -100,3 +100,41 @@ def test_make_client_selection(monkeypatch):
     monkeypatch.setenv("LLM_PROVIDER", "nope")
     with pytest.raises(RuntimeError, match="Unknown LLM_PROVIDER"):
         make_client()
+
+
+def test_long_retry_after_raises_rate_limited_immediately(monkeypatch):
+    from triage.llm import RateLimited
+    monkeypatch.setattr("time.sleep", lambda s: (_ for _ in ()).throw(AssertionError("must not sleep")))
+    seen = []
+
+    class H(BaseHTTPRequestHandler):
+        def do_POST(self):
+            self.rfile.read(int(self.headers["Content-Length"]))
+            seen.append(1)
+            self.send_response(429)
+            self.send_header("Retry-After", "9999")
+            self.end_headers()
+            self.wfile.write(b'{"error":"daily limit"}')
+
+        def log_message(self, *a):
+            pass
+
+    srv = HTTPServer(("127.0.0.1", 0), H)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    c = OpenAICompatClient(api_key="k", model="m", base_url=f"http://127.0.0.1:{srv.server_port}/v1")
+    with pytest.raises(RateLimited, match="daily cap"):
+        c.complete("s", "u")
+    assert len(seen) == 1
+    srv.shutdown()
+
+
+def test_min_interval_spaces_calls(monkeypatch):
+    monkeypatch.setenv("TRIAGE_MIN_INTERVAL", "5")
+    sleeps = []
+    monkeypatch.setattr("time.sleep", lambda s: sleeps.append(s))
+    monkeypatch.setattr("time.monotonic", lambda: 100.0)
+    srv, _, url = serve(lambda n: (200, "application/json", json.dumps({"content": [{"type": "text", "text": "x"}]}).encode()))
+    c = AnthropicClient(api_key="k", base_url=url)
+    c.complete("s", "u"); c.complete("s", "u")
+    assert sleeps == [5.0]
+    srv.shutdown()

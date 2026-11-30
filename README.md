@@ -47,9 +47,13 @@ Pick a model provider with environment variables (never commit a key):
 # Anthropic (default)
 export LLM_API_KEY=...                     # optionally LLM_MODEL=claude-haiku-5-5
 
-# or any OpenAI-compatible endpoint
-export LLM_PROVIDER=openai LLM_API_KEY=... LLM_BASE_URL=https://.../v1 LLM_MODEL=...
+# or any OpenAI-compatible endpoint, for example Groq's free tier
+export LLM_PROVIDER=openai LLM_API_KEY=... LLM_BASE_URL=https://api.groq.com/openai/v1 LLM_MODEL=llama-3.1-8b-instant
+export TRIAGE_MIN_INTERVAL=4               # seconds between real calls, to stay under per-minute limits
 ```
+
+Free tiers have per-minute and per-day caps. When a server asks for a long wait (a daily cap), the run stops with
+a clear message. Every response received so far is cached, so rerunning the same command later continues where it stopped.
 
 ```bash
 python -m triage ping                      # one real call to check access
