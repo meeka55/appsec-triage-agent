@@ -76,7 +76,7 @@ then a single updated PR comment and a job summary. It reads the model key from 
 `LLM_MODEL`, `LLM_BASE_URL`. It deliberately uses `pull_request`, not `pull_request_target`, and skips fork PRs
 because they cannot read secrets. `evaluate.yml` is a manual run of the evaluation that uploads the report as an artifact.
 
-Example run: [PR #1](https://github.com/meeka55/appsec-triage-agent/pull/1) shows the triage comment the workflow posts. It flagged a real finding in this repo's own HTTP client (Bandit B310: no URL scheme check). The URL comes from operator configuration, so it was not directly exploitable, but the fix (https required, http only for localhost) also stops API keys being sent over plain http.
+Example run: [PR #1](https://github.com/meeka55/appsec-triage-agent/pull/1) shows the triage comment the workflow posts. It flagged a real finding in this repo's own HTTP client (Bandit B310: no URL scheme check). The URL comes from operator configuration, so it was not directly exploitable, but the fix (https required, http only for localhost) also stops API keys being sent over plain http. [PR #2](https://github.com/meeka55/appsec-triage-agent/pull/2) applies that fix, and its triage run no longer reports B310.
 
 ## Results
 
