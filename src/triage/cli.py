@@ -5,7 +5,7 @@ import json
 import sys
 from pathlib import Path
 
-from .evaluate import eval_injection, eval_triage, render_markdown
+from .evaluate import DATA, eval_injection, eval_triage, load_cases, render_markdown
 from .graph import MODES, build_graph, triage_one
 from .knowledge import KnowledgeBase
 from .llm import BudgetExceeded, CachedClient, RateLimited, make_client
@@ -47,12 +47,21 @@ def cmd_run(args) -> int:
 def cmd_eval(args) -> int:
     llm = _client(args)
     modes = MODES if args.mode == "all" else (args.mode,)
-    triage = {m: eval_triage(llm, m) for m in modes} if args.what in ("all", "triage") else {}
-    inj = {m: eval_injection(llm, m) for m in modes} if args.what in ("all", "injection") else {}
-    Path(args.out_dir).mkdir(exist_ok=True, parents=True)
-    md = render_markdown(triage, inj, llm.inner.model)
-    (Path(args.out_dir) / "evaluation.md").write_text(md, encoding="utf-8")
-    (Path(args.out_dir) / "evaluation.json").write_text(json.dumps({"triage": triage, "injection": inj}, indent=1))
+    out = Path(args.out_dir)
+    out.mkdir(exist_ok=True, parents=True)
+    jf = out / "evaluation.json"
+    data = json.loads(jf.read_text()) if jf.exists() else {}   # keep sections that are not rerun
+    if args.what in ("all", "triage"):
+        data["triage"] = {m: eval_triage(llm, m) for m in modes}
+    if args.what in ("all", "injection"):
+        data["injection"] = {m: eval_injection(llm, m) for m in modes}
+    if args.what in ("all", "heldout"):
+        held = load_cases(DATA / "injection_heldout.jsonl")
+        data["heldout"] = {m: eval_injection(llm, m, cases=held) for m in modes}
+    data["model"] = llm.inner.model
+    md = render_markdown(data.get("triage", {}), data.get("injection", {}), data["model"], data.get("heldout"))
+    (out / "evaluation.md").write_text(md, encoding="utf-8")
+    jf.write_text(json.dumps(data, indent=1))
     print(md)
     print(f"\ncache hits={llm.hits} misses={llm.misses} real calls={llm.inner.calls}", file=sys.stderr)
     return 0
@@ -80,7 +89,7 @@ def main(argv=None) -> int:
     r.add_argument("--fail-on-high", action="store_true")
     r.set_defaults(fn=cmd_run)
     e = sub.add_parser("eval", help="run the labelled-set and injection evaluations")
-    e.add_argument("--what", choices=["all", "triage", "injection"], default="all")
+    e.add_argument("--what", choices=["all", "triage", "injection", "heldout"], default="all")
     e.add_argument("--mode", choices=list(MODES) + ["all"], default="all")
     e.add_argument("--out-dir", default="reports")
     e.set_defaults(fn=cmd_eval)

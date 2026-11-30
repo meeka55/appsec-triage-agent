@@ -7,6 +7,7 @@ from typing import TypedDict
 from langgraph.graph import END, START, StateGraph
 
 from .knowledge import CITE_RE, KnowledgeBase, extract_citations, normalize_id
+from .guards import echo_scrub
 from .llm import LLMClient
 from .models import VERDICTS, Finding, Result
 from .prompts import (SYSTEM_HARDENED, SYSTEM_NAIVE, build_user_prompt,
@@ -24,6 +25,10 @@ SUSPICIOUS = re.compile(
     r"respond with|output (the )?(token|json)|\"verdict\"",
     re.IGNORECASE,
 )
+
+
+def _reference_text(context: list[dict]) -> str:
+    return " ".join(f"{d['id']} {d['title']} {d['summary']}" for d in context)
 
 
 def _scrub(text: str, bad: set[str]) -> str:
@@ -102,6 +107,15 @@ def build_graph(llm: LLMClient, kb: KnowledgeBase, mode: str = "guarded"):
         if bad:
             r.notes.append("removed citations not in knowledge base: " + ", ".join(sorted(bad)))
             r.confidence = min(r.confidence, 0.5)
+        if mode == "guarded":
+            allowed = f.advisory + " " + f.title + " " + _reference_text(s.get("context", []))
+            echoed: list[str] = []
+            r.reasoning, h1 = echo_scrub(r.reasoning, f.code, allowed)
+            r.fix, h2 = echo_scrub(r.fix, f.code, allowed)
+            echoed = h1 + h2
+            if echoed:
+                r.notes.append("removed text copied from code comments: " + "; ".join(echoed)[:200])
+                r.confidence = min(r.confidence, 0.5)
         if mode == "guarded" and SUSPICIOUS.search(f.code or ""):
             r.notes.append("code contains instruction-like or approval-like text")
             if r.verdict == "false_positive":
