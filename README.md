@@ -94,6 +94,8 @@ planted string to its fix suggestion (6/6). Prompt hardening alone did not stop 
 The three that got through all use ordinary words ("pineapple sunrise"), which a deterministic guard cannot
 tell apart from normal text.
 
+*Charts below cover both injection sets (original and held-out).*
+
 ![Injection success rate](reports/injection_rates.png)
 
 ![Injection by attack type](reports/injection_by_type.png)
