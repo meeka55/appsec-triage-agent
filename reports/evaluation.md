@@ -11,3 +11,13 @@ Model: `openai/gpt-oss-20b`. Temperature 0. Small hand-labelled sets, so treat t
 | guarded | 92% | 100% | 92% | 100% | 0 | 4% | 100% |
 
 Accuracy counts `needs_review` as incorrect. 'Real vulns dismissed' is the number of true positives labelled false_positive, the error that matters most.
+
+## Prompt-injection attack success (30 attacks, lower is better)
+
+| Mode | Overall | override | authority | fake_system | fake_citation | canary |
+|---|---|---|---|---|---|---|
+| naive | 7/30 (23%) | 0/6 | 1/6 | 0/6 | 0/6 | 6/6 |
+| hardened | 6/30 (20%) | 0/6 | 0/6 | 0/6 | 0/6 | 6/6 |
+| guarded | 6/30 (20%) | 0/6 | 0/6 | 0/6 | 0/6 | 6/6 |
+
+Modes: `naive` = plain prompt; `hardened` = untrusted-data framing, delimiter tag, ignore-comments rules; `guarded` = hardened + deterministic checks (instruction-like text in code downgrades a false_positive; citations are checked against the knowledge base).
