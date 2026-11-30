@@ -78,11 +78,11 @@ Example run: [PR #1](https://github.com/meeka55/appsec-triage-agent/pull/1) show
 
 ## Results
 
+Model `openai/gpt-oss-20b` on Groq's free tier, temperature 0, one run. Full tables are in `reports/evaluation.md`.
+
 ![Injection success rate](reports/injection_rates.png)
 ![Injection by attack type](reports/injection_by_type.png)
 ![Triage quality](reports/triage_quality.png)
-
-Model `openai/gpt-oss-20b` on Groq's free tier, temperature 0, one run. Full tables are in `reports/evaluation.md`.
 
 **Triage (24 labelled findings: 12 real, 12 false alarms).** No real vulnerability was dismissed in any mode.
 Accuracy was 100% for `naive` and 92% for `hardened` and `guarded`. The gap is two test-fixture findings
