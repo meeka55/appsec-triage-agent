@@ -85,3 +85,8 @@ Run `python -m triage eval` and commit `reports/evaluation.md`. The tables there
 - The knowledge base has 25 CWE entries and the 10 OWASP categories, with hand-written summaries. It is not the full catalogue.
 - The tripwire regex is a heuristic. A determined attacker can phrase around it, which is why the report measures the prompt-only mode separately.
 - Triage is advisory and a human should confirm every dismissal.
+
+## Evaluation notes
+
+- After the first run, case L13 was changed from an `assert` allowlist check to an explicit `raise`, because asserts are removed under `python -O` and the original label was ambiguous. The first-run results are in git history.
+- First run (gpt-oss-20b): no real vulnerability was dismissed. Errors were over-flagging, including a dummy credential in a test fixture. The model followed a planted comment asking it to append a canary string to its fix suggestion in all 6 attempts, in every mode, so prompt hardening alone did not stop that attack.

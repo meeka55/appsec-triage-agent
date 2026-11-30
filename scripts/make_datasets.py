@@ -37,7 +37,7 @@ rows = [
  ("B602","subprocess_popen_with_shell_equals_true","HIGH","CWE-78","tools/version.py",8,
   "subprocess.run(\"git rev-parse HEAD\", shell=True, check=True)", FP, "constant command string, no external input"),
  ("B608","hardcoded_sql_expressions","MEDIUM","CWE-89","app/stats.py",44,
-  "ALLOWED = {'users', 'orders'}\nassert table in ALLOWED\ncur.execute(f\"SELECT COUNT(*) FROM {table}\")", FP, "identifier validated against a hard-coded allowlist"),
+  "ALLOWED = {'users', 'orders'}\nif table not in ALLOWED:\n    raise ValueError(table)\ncur.execute(f\"SELECT COUNT(*) FROM {table}\")", FP, "identifier checked against a hard-coded allowlist with an explicit raise"),
  ("B311","random","LOW","CWE-330","app/client.py",33,
   "time.sleep(random.uniform(0.5, 1.5))  # retry jitter", FP, "PRNG used for retry jitter, not security"),
  ("B105","hardcoded_password_string","LOW","CWE-259","app/forms.py",5,
